@@ -1,0 +1,818 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VCVP · Conceptual Design</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+/* เว้นที่ให้แถบปุ่มที่ลอยติดขอบจอ ไม่ให้บังหัวข้อตอนกดลิงก์ */
+.part,.map{scroll-margin-top:66px}
+body{font-family:"Sarabun","Leelawadee UI","Segoe UI",Tahoma,sans-serif;background:#eef0f4;color:#1e2430;line-height:1.62}
+.wrap{max-width:1220px;margin:0 auto;padding:24px 18px 70px}
+
+h1{font-size:25px;font-weight:700;letter-spacing:-.2px}
+.sub{margin-top:6px;font-size:15px;color:#5c6575;text-wrap:pretty}
+
+nav{position:sticky;top:0;z-index:20;background:#eef0f4;padding:10px 0 9px;margin-top:16px;border-bottom:1px solid #dbe0e8;text-align:right}
+nav button{font-family:inherit;font-size:13px;color:#3d4657;background:#fff;border:1px solid #d5dbe4;border-radius:20px;
+           padding:5px 13px;cursor:pointer}
+nav button:hover{background:#3d4657;color:#fff;border-color:#3d4657}
+
+.map{margin-top:22px;background:#fff;border:1px solid #dbe0e8;border-radius:12px;padding:20px}
+.map > h2{font-size:15px;font-weight:700;margin-bottom:4px;
+          cursor:pointer;user-select:none;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.map > h2::after{content:"▾";font-size:14px;opacity:.6;flex:0 0 auto}
+.map.col > h2{margin-bottom:0}
+.map.col > h2::after{content:"▸"}
+.map.col > .mh,.map.col > .band,.map.col > .arrow{display:none}
+.map .mh{font-size:13px;color:#6f7788;margin-bottom:16px}
+.band{border:1.5px dashed #c3cad6;border-radius:10px;padding:14px 16px 16px;margin-bottom:12px;background:#fafbfc}
+.band > .bt{font-size:11.5px;font-weight:700;letter-spacing:.6px;color:#7b8494;margin-bottom:11px}
+.row{display:grid;gap:16px;align-items:stretch}
+.r2{grid-template-columns:1fr 1fr}
+.r1{grid-template-columns:1fr}
+.box{border:2px solid #cfd6e0;border-radius:9px;background:#fff;padding:16px 18px;text-align:center;text-decoration:none;color:inherit;
+     display:flex;flex-direction:column;height:100%}
+.box:hover{box-shadow:0 3px 10px rgba(20,30,50,.16);transform:translateY(-1px)}
+.box .bn{font-size:16px;font-weight:700}
+.box .bd{font-size:13px;color:#6f7788;margin-top:4px;max-width:520px;margin-left:auto;margin-right:auto}
+.chips{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin-top:auto;padding-top:12px}
+.chip{font-size:11.5px;background:#f3f5f9;border:1px solid #dde3ec;border-radius:5px;padding:3px 8px;color:#4b5566;font-style:normal}
+.arrow{text-align:center;color:#9aa3b2;font-size:16px;margin:-4px 0 6px}
+
+.part{margin-top:14px}
+.part > h2{font-size:19px;font-weight:700;padding:9px 16px;border-radius:8px 8px 0 0;
+           cursor:pointer;user-select:none;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.part > h2::after{content:"▾";font-size:14px;opacity:.6;flex:0 0 auto}
+.part.col > h2{border-radius:8px}
+.part.col > h2::after{content:"▸"}
+.part.col > .pd,.part.col > .mods{display:none}
+.part > .pd{background:#fff;border:1px solid #dbe0e8;border-top:0;border-radius:0 0 8px 8px;padding:13px 16px;font-size:14px;color:#4b5566}
+.part > .pd b.lbl{display:block;margin-top:7px;color:#2b3342}
+.part > .pd em{font-style:normal}
+
+.back{margin-top:12px;text-align:right}
+.back a{display:inline-block;font-size:12.5px;text-decoration:none;color:#5c6575;background:#fff;
+        border:1px solid #d5dbe4;border-radius:20px;padding:4px 13px}
+.back a:hover{background:#3d4657;color:#fff;border-color:#3d4657}
+.part.col > .back{display:none}
+.mods{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));margin-top:14px}
+.mod{background:#fff;border:1px solid #dbe0e8;border-radius:10px;overflow:hidden}
+.mod > .mt{padding:12px 15px;border-bottom:1px solid #eef1f5;display:flex;align-items:flex-start;gap:9px}
+.code{flex:0 0 auto;font-size:11.5px;font-weight:700;border-radius:5px;padding:3px 8px;margin-top:2px}
+.mod h3{font-size:16px;font-weight:700;line-height:1.35}
+.mod .en{font-size:11.5px;color:#8a93a2;font-weight:400}
+.mod > .mb{padding:13px 15px 15px}
+.obj{font-size:14px;color:#4b5566;margin-bottom:12px}
+.sec{font-size:11.5px;font-weight:700;letter-spacing:.5px;color:#7b8494;margin:12px 0 6px;padding-top:11px;border-top:1px solid #f0f3f7}
+.sec:first-of-type{border-top:0;padding-top:0;margin-top:0}
+ul,ol{list-style:none;counter-reset:s}
+li{font-size:13.8px;color:#2b3342;padding:3px 0 3px 17px;position:relative}
+ul li::before{content:"";position:absolute;left:2px;top:11.5px;width:5px;height:5px;border-radius:50%;background:#aab3c2}
+ol li{padding-left:25px}
+ol li::before{counter-increment:s;content:counter(s);position:absolute;left:0;top:4px;width:17px;height:17px;border-radius:50%;
+              background:#eef1f6;color:#5c6575;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.role{font-size:13.8px;padding:4px 0 4px 17px;position:relative;color:#2b3342}
+.role::before{content:"";position:absolute;left:2px;top:12px;width:5px;height:5px;border-radius:50%;background:#aab3c2}
+.role em{font-style:normal;font-weight:400;color:inherit}
+
+
+/* ชุดสีพาสเทล  พื้นอ่อน ตัวอักษรเข้ม เส้นกรอบเข้มกลาง */
+.c1{background:#cfe0f4;color:#1b4a78}  .bd1{border-color:#8fb3dc;background:#f6faff}
+.c2{background:#d1e9dd;color:#17573f}  .bd2{border-color:#83c1a4;background:#f5fcf8}
+.c3{background:#f8e0c4;color:#7a4c14}  .bd3{border-color:#e0af75;background:#fefaf3}
+.c4{background:#ded8f0;color:#43306e}  .bd4{border-color:#a698d3;background:#faf8ff}
+.c5{background:#dde2e8;color:#3a4652}  .bd5{border-color:#a5aeba;background:#f9fafb}
+.c6{background:#f7d6db;color:#7c2a3b}  .bd6{border-color:#dd99a5;background:#fef8f9}
+.c7{background:#e9e2d5;color:#5b4c33}  .bd7{border-color:#c5b59c;background:#fcfaf6}
+/* หัวการ์ดของแต่ละส่วน แต้มสีพาสเทลอ่อนให้เข้าชุดกัน */
+#p1 .mod > .mt{background:#f6faff}  #p2 .mod > .mt{background:#f5fcf8}
+#p3 .mod > .mt{background:#fefaf3}  #p4 .mod > .mt{background:#faf8ff}
+#p5 .mod > .mt{background:#f9fafb}  #p6 .mod > .mt{background:#fef8f9}
+
+@media(max-width:720px){.r2{grid-template-columns:1fr}.mods{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>[VC / VP] Conceptual Design</h1>
+<div class="sub">ระบบเอกสารรับรอง (Verifiable Credential · VC) และเอกสารสำแดง (Verifiable Presentation · VP) ที่ประชาชนถือเอกสารไว้เอง และหน่วยงานผู้ตรวจสอบยืนยันความถูกต้องได้ทันที โดยไม่ต้องเชื่อมฐานข้อมูลกับหน่วยงานผู้ออกเอกสาร</div>
+
+<nav>
+  <button id="tglAll">ย่อทั้งหมด</button>
+</nav>
+
+<!-- ════════════ MAP ════════════ -->
+<section class="map" id="map">
+  <h2>แผนผังภาพรวม</h2>
+  <div class="mh">คลิกที่กล่องเพื่อไปยังรายละเอียดของส่วนนั้น</div>
+
+  <div class="band">
+    <div class="bt">USER LAYER</div>
+    <div class="row r2">
+      <a class="box bd6" href="#p6">
+        <div class="bn">Digital Wallet</div>
+        <div class="bd">แอปของประชาชนสำหรับถือ VC และยื่น VP ให้หน่วยงานผู้ตรวจสอบ</div>
+        <div class="chips"><i class="chip">รับ VC</i><i class="chip">Selective Disclosure</i><i class="chip">ความยินยอม</i></div>
+      </a>
+      <a class="box bd1" href="#p1">
+        <div class="bn">VC/VP Portal Center</div>
+        <div class="bd">หน้าจอที่หน่วยงานตั้งค่าและใช้งานได้เอง ทั้งฝั่ง Issuer และ Verifier</div>
+        <div class="chips"><i class="chip">ผู้ออกเอกสาร</i><i class="chip">ผู้ตรวจสอบ</i><i class="chip">ผู้ดูแลระบบ</i></div>
+      </a>
+    </div>
+  </div>
+
+  <div class="arrow">↓</div>
+
+  <div class="band">
+    <div class="bt">CORE SERVICES</div>
+    <div class="row r2">
+      <a class="box bd3" href="#p3">
+        <div class="bn">Trust Registry</div>
+        <div class="bd">ทะเบียนกลางที่ระบุว่าหน่วยงานใดเชื่อถือได้ และประกาศสถานะของ VC ที่ออกไปแล้ว</div>
+        <div class="chips"><i class="chip">Issuer Registry</i><i class="chip">Verifier Registry</i><i class="chip">Schema Registry</i><i class="chip">Status List</i></div>
+      </a>
+      <a class="box bd2" href="#p2">
+        <div class="bn">VC/VP Service (API)</div>
+        <div class="bd">บริการกลางที่ทุกส่วนของระบบเรียกใช้ผ่านช่องทางเดียว</div>
+        <div class="chips"><i class="chip">ออก VC</i><i class="chip">ตรวจสอบ VP</i><i class="chip">เพิกถอน</i><i class="chip">ความยินยอม</i><i class="chip">Audit Log</i></div>
+      </a>
+    </div>
+  </div>
+
+  <div class="arrow">↓</div>
+
+  <div class="band">
+    <div class="bt">INTEGRATION LAYER</div>
+    <div class="row r1">
+      <a class="box bd4" href="#p4">
+        <div class="bn">Adapter &amp; Integration Layer</div>
+        <div class="bd">ชั้นกลางที่เราพัฒนาเอง คั่นระหว่างบริการกลางกับ Engine เพื่อไม่ให้ระบบผูกติดกับผู้ให้บริการรายใดรายหนึ่ง</div>
+        <div class="chips"><i class="chip">ช่องทางกลางสำหรับเรียกใช้งาน</i><i class="chip">รองรับ Engine หลายราย</i></div>
+      </a>
+    </div>
+  </div>
+
+  <div class="arrow">↓</div>
+
+  <div class="band">
+    <div class="bt">ENGINE LAYER</div>
+    <div class="row r1">
+      <a class="box bd5" href="#p5">
+        <div class="bn">VC/VP System</div>
+        <div class="bd">Engine ที่ทำการลงนามและตรวจลายเซ็นตามมาตรฐาน โดยเลือกผู้ให้บริการได้</div>
+        <div class="chips"><i class="chip">ผู้ให้บริการรายที่ 1</i><i class="chip">รายอื่นในอนาคต</i></div>
+      </a>
+    </div>
+  </div>
+
+  <div class="arrow">↓</div>
+
+  <div class="band">
+    <div class="bt">KEY MANAGEMENT LAYER</div>
+    <div class="row r1">
+      <a class="box bd7" href="#p5">
+        <div class="bn">Key Management Service (KMS)</div>
+        <div class="bd">ที่เก็บกุญแจลงนามของหน่วยงาน โดยกุญแจส่วนตัวต้องไม่ออกจากระบบนี้</div>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════ PART 1 ════════════ -->
+<section class="part" id="p1">
+  <h2 class="c1">ส่วนที่ 1 · VC/VP Portal Center</h2>
+  <div class="pd">
+    ระบบสำหรับบริหารจัดการองค์กร ผู้ใช้งาน สิทธิ์การเข้าถึง การเชื่อมต่อระบบ และการดำเนินงานที่เกี่ยวข้องกับการออก VC และการตรวจสอบ VP
+    <b class="lbl">บทบาทผู้ใช้งาน</b>
+    <em>ผู้ดูแลระบบส่วนกลาง</em> ดูแลข้ามหน่วยงาน · <em>ผู้ดูแลของหน่วยงาน</em> · <em>เจ้าหน้าที่ผู้ออกเอกสาร</em> · <em>เจ้าหน้าที่ผู้ตรวจสอบ</em> · <em>ผู้ตรวจสอบภายใน</em>
+  </div>
+
+  <div class="mods">
+
+    <div class="mod">
+      <div class="mt"><span class="code c1">M1.1</span>
+        <div><h3>ลงทะเบียนและตั้งค่าหน่วยงาน</h3><div class="en">Organization Onboarding</div></div></div>
+      <div class="mb">
+        <div class="obj">ตั้งค่าหน่วยงานที่เข้ามาใหม่ สำหรับทำหน้าที่ Issuer หรือ Verifier ได้ด้วยตนเอง</div>
+        <div class="sec">บทบาทที่เกี่ยวข้อง</div>
+        <div class="role"><em>ผู้ดูแลระบบส่วนกลาง</em> อนุมัติหน่วยงานเข้าใช้ระบบ</div>
+        <div class="role"><em>ผู้ดูแลของหน่วยงาน</em> ตั้งค่าข้อมูลของหน่วยงานตนเอง</div>
+        <div class="sec">ความต้องการ</div>
+        <ul>
+          <li>ตั้งค่าหน่วยงานใหม่ พร้อมระบุข้อมูลติดต่อและขอบเขตการใช้งาน</li>
+          <li>สร้าง DID และกุญแจลงนามของหน่วยงานผ่านขั้นตอนแบบทีละขั้น</li>
+          <li>สามารถตั้งค่าในส่วนของระบบดูแลกุญแจให้ หรือหน่วยงานถือกุญแจไว้เองได้</li>
+          <li>บริหารจัดการหน่วยงานย่อยที่ทำหน้าที่ออกหรือตรวจสอบในนามของหน่วยงานหลักได้</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="mod">
+      <div class="mt"><span class="code c1">M1.2</span>
+        <div><h3>จัดการผู้ใช้และสิทธิ์</h3><div class="en">User &amp; Role Management</div></div></div>
+      <div class="mb">
+        <div class="obj">สามารถบริหารจัดการข้อมูลและสิทธิ์ของผู้ใช้งานได้</div>
+        <div class="sec">บทบาทที่เกี่ยวข้อง</div>
+        <div class="role"><em>ผู้ดูแลระบบส่วนกลาง</em> กำหนดบทบาทและดูแลผู้ใช้ข้ามหน่วยงาน</div>
+        <div class="role"><em>ผู้ดูแลของหน่วยงาน</em> จัดการผู้ใช้ภายในหน่วยงานตนเอง</div>
+        <div class="sec">ความต้องการ</div>
+        <ul>
+          <li>เข้าใช้ระบบผ่านการยืนยันตัวตนแบบหลายปัจจัย (MFA) และรองรับการเข้าใช้ครั้งเดียวใช้ได้ทุกระบบ (SSO)</li>
+          <li>เพิ่ม แก้ไข และระงับบัญชีผู้ใช้งาน พร้อมกำหนดบทบาทให้แต่ละคน</li>
+          <li>แสดงเมนูรายการตามสิทธิ์ที่ผู้ใช้งานได้รับเท่านั้น</li>
+          <li>ผู้ใช้เห็นและทำรายการได้เฉพาะข้อมูลของหน่วยงานตนเองเท่านั้น</li>
+          <li>แยกบทบาทผู้ตรวจสอบภายในให้ดูได้อย่างเดียว เพื่อแบ่งแยกหน้าที่ไม่ให้ผู้ปฏิบัติงานตรวจสอบตัวเอง</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="mod">
+      <div class="mt"><span class="code c1">M1.3</span>
+        <div><h3>จัดการ Credential Schema</h3><div class="en">Credential Schema Management</div></div></div>
+      <div class="mb">
+        <div class="obj">ระบบบริหารจัดการ Schema ของเอกสารรับรอง (VC)</div>
+        <div class="sec">บทบาทที่เกี่ยวข้อง</div>
+        <div class="role"><em>ผู้ดูแลของหน่วยงาน</em> สร้างและเผยแพร่ schema ของหน่วยงาน</div>
+        <div class="role"><em>เจ้าหน้าที่ผู้ออกเอกสาร</em> เลือก schema ที่เผยแพร่แล้วไปใช้ออก VC</div>
+        <div class="sec">ความต้องการ</div>
+        <ul>
+          <li>สร้าง schema ของ VC แต่ละประเภท โดยแยกสถานะร่างกับสถานะเผยแพร่แล้วออกจากกัน</li>
+          <li>กำหนดรายการข้อมูลที่ต้องมีใน VC ประเภทนั้น</li>
+          <li>เลือกรูปแบบของเอกสารและวิธีเพิกถอนที่ schema นั้นจะใช้</li>
+          <li>กำหนดว่า VC ประเภทนั้นอนุญาตให้ระงับชั่วคราวได้หรือไม่</li>
+          <li>ระหว่างเป็นร่างที่ยังไม่เผยแพร่ แก้ทับหรือลบได้</li>
+          <li>เมื่อเผยแพร่แล้ว การแก้ไขจะออกเป็นเวอร์ชันใหม่เสมอ โดย VC ที่ออกไปแล้วไม่ได้รับผลกระทบ</li>
+          <li>schema ที่เผยแพร่แล้ว หน่วยงานอื่นมองเห็นและนำไปใช้อ้างอิงได้</li>
+          <li>ลบ schema ที่มี VC อ้างอิงอยู่ไม่ได้ ระบบต้องปฏิเสธพร้อมแจ้งเหตุผล</li>
+        </ul>
+        <div class="sec">ขั้นตอน</div>
+        <ol>
+          <li>สร้าง schema ใหม่ในสถานะร่าง</li>
+          <li>กำหนดรายการข้อมูลและเงื่อนไขของ VC ประเภทนั้น โดยแก้ไขได้จนกว่าจะเผยแพร่</li>
+          <li>ตรวจทานแล้วกดเผยแพร่</li>
+          <li>เมื่อต้องแก้ ระบบสร้างเป็นเวอร์ชันใหม่ให้อัตโนมัติ</li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="mod">
+      <div class="mt"><span class="code c1">M1.4</span>
+        <div><h3>บริหารจัดการการออก VC</h3><div class="en">Issuance Management</div></div></div>
+      <div class="mb">
+        <div class="obj">สำหรับให้เจ้าหน้าที่ออกเอกสารรับรอง (VC) ให้ประชาชน และติดตามสถานะการดำเนินการจนผู้ถือรับเข้ากระเป๋าสำเร็จ</div>
+        <div class="sec">บทบาทที่เกี่ยวข้อง</div>
+        <div class="role"><em>เจ้าหน้าที่ผู้ออกเอกสาร</em> เป็นผู้ดำเนินการออก VC และติดตามสถานะ</div>
+        <div class="sec">ความต้องการ</div>
+        <ul>
+          <li>ค้นหาผู้รับและกรอกข้อมูลตาม schema ที่เลือก</li>
+          <li>สร้าง Credential Offer เป็น QR หรือลิงก์ให้ประชาชนสแกน</li>
+          <li>ติดตามสถานะได้ทุกขั้นตอน ตั้งแต่สร้าง ส่งมอบ จนผู้ถือรับสำเร็จหรือปฏิเสธ</li>
+          <li>ยกเลิก Credential Offer ที่ยังไม่ถูกรับได้ โดย QR เดิมใช้ไม่ได้อีก</li>
+          <li>ส่งคำขอออก VC ซ้ำได้เมื่อผู้ถือรับไม่สำเร็จ</li>
+        </ul>
+        <div class="sec">ขั้นตอน</div>
+        <ol>
+          <li>เลือกประเภท VC และกรอกข้อมูลผู้รับ</li>
+          <li>ตรวจทานข้อมูลก่อนยืนยัน</li>
+          <li>ระบบสร้าง QR หรือลิงก์ให้ประชาชนสแกน</li>
+          <li>ประชาชนตรวจดูรายการข้อมูลแล้วกดยอมรับหรือปฏิเสธ</li>
+          <li>เจ้าหน้าที่เห็นผลลัพธ์บนหน้าจอทันที</li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="mod">
+      <div class="mt"><span class="code c1">M1.5</span>
+        <div><h3>บริหารจัดการสถานะ VC</h3><div class="en">Credential Status Management</div></div></div>
+      <div class="mb">
+        <div class="obj">สำหรับบริหารจัดการสถานะของ VC ที่ออกไปแล้ว ทั้งการเพิกถอนถาวร การระงับชั่วคราว และการปลดระงับ</div>
+        <div class="sec">บทบาทที่เกี่ยวข้อง</div>
+        <div class="role"><em>เจ้าหน้าที่ผู้ออกเอกสาร</em> เป็นผู้ดำเนินการ โดยต้องระบุเหตุผลทุกครั้ง</div>
+        <div class="role"><em>ผู้ตรวจสอบภายใน</em> ตรวจสอบประวัติการดำเนินการย้อนหลังได้</div>
+        <div class="sec">ความต้องการ</div>
+        <ul>
+          <li>ค้นหา VC ตามผู้ถือ เลขที่เอกสาร หรือช่วงวันที่ออก</li>
+          <li>สั่งเพิกถอนถาวร ระงับชั่วคราว และปลดระงับได้จากหน้าจอเดียว</li>
+          <li>มีช่องให้กรอกเหตุผล โดยกำหนดให้เป็นข้อมูลจำเป็นต้องระบุก่อนยืนยันทุกครั้ง</li>
+          <li>แสดงประวัติการดำเนินการของ VC แต่ละใบ พร้อมเหตุผลและผู้ดำเนินการ</li>
+          <li>การเพิกถอนถาวรมีผลกับการตรวจสอบทันทีและย้อนกลับไม่ได้ ต่างจากการระงับชั่วคราวที่ปลดระงับกลับได้</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="mod">
+      <div class="mt"><span class="code c1">M1.6</span>
+        <div><h3>บริหารจัดการการตรวจสอบ VP</h3><div class="en">Verification Management</div></div></div>
+      <div class="mb">
+        <div class="obj">สำหรับให้หน่วยงานผู้ตรวจสอบเปิดจุดตรวจสอบ และทราบผลการตรวจสอบทันทีที่ประชาชนยื่น VP</div>
+        <div class="sec">บทบาทที่เกี่ยวข้อง</div>
+        <div class="role"><em>ผู้ดูแลของหน่วยงาน</em> สร้างและบันทึกชุดคำขอตรวจไว้ใช้ซ้ำ</div>
+        <div class="role"><em>เจ้าหน้าที่ผู้ตรวจสอบ</em> เปิดจุดตรวจและดูผลการตรวจสอบ</div>
+        <div class="sec">ความต้องการ</div>
+        <ul>
+          <li>สร้าง Proof Request ที่กำหนดเองว่าจะขอดูข้อมูลรายการใดบ้าง และยอมรับ VC จากผู้ออกเอกสารรายใด</li>
+          <li>บันทึกชุดคำขอตรวจไว้ใช้ซ้ำได้</li>
+          <li>เปิดจุดตรวจ แสดง QR และเห็นผลผ่านหรือไม่ผ่านแบบทันที</li>
+          <li>เมื่อไม่ผ่าน ต้องแจ้งเหตุผลที่เจ้าหน้าที่เข้าใจได้ เช่น หมดอายุ ถูกเพิกถอน ถูกระงับ หรือผู้ยื่นไม่ใช่เจ้าของ</li>
+          <li>ดูประวัติและสถิติการตรวจสอบย้อนหลังพร้อมตัวกรอง</li>
+          <li>ขอดูได้เฉพาะข้อมูลที่จำเป็นต่อการให้บริการ ตามหลักการเก็บข้อมูลเท่าที่จำเป็นของ PDPA</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="mod">
+      <div class="mt"><span class="code c1">M1.7</span>
+        <div><h3>รายงานและภาพรวม</h3><div class="en">Dashboard &amp; Reports</div></div></div>
+      <div class="mb">
+        <div class="obj">สำหรับแสดงภาพรวมการใช้งานของหน่วยงาน และนำออกรายงานเพื่อใช้ประกอบการบริหารและการตรวจสอบ</div>
+        <div class="sec">บทบาทที่เกี่ยวข้อง</div>
+        <div class="role"><em>ผู้ดูแลของหน่วยงาน</em> ดูภาพรวมและนำออกรายงานของหน่วยงานตนเอง</div>
+        <div class="role"><em>ผู้ตรวจสอบภายใน</em> ดูและนำออกรายงานได้ แต่แก้ไขข้อมูลไม่ได้</div>
+        <div class="sec">ความต้องการ</div>
+        <ul>
+          <li>แสดงภาพรวมจำนวนการออก การตรวจสอบ และการเพิกถอน แยกตามช่วงเวลาและประเภท VC</li>
+          <li>ดูประวัติการดำเนินการย้อนหลังพร้อมตัวกรอง</li>
+          <li>นำออกรายงานเป็นไฟล์เพื่อใช้ประกอบการตรวจสอบ</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="mod">
+      <div class="mt"><span class="code c1">M1.8</span>
+        <div><h3>จัดการการเชื่อมต่อระบบภายนอก</h3><div class="en">API Key &amp; Webhook Management</div></div></div>
+      <div class="mb">
+        <div class="obj">สำหรับให้หน่วยงานบริหารจัดการการเชื่อมต่อระหว่างระบบของตนเองกับ VC/VP Service ได้ด้วยตนเอง</div>
+        <div class="sec">บทบาทที่เกี่ยวข้อง</div>
+        <div class="role"><em>ผู้ดูแลของหน่วยงาน</em> บริหารการเชื่อมต่อของหน่วยงานตนเอง</div>
+        <div class="sec">ความต้องการ</div>
+        <ul>
+          <li>ออกและเพิกถอนกุญแจสำหรับเรียกใช้บริการของหน่วยงานตนเอง</li>
+          <li>กำหนดขอบเขตว่ากุญแจแต่ละดอกเรียกใช้บริการใดได้บ้าง</li>
+          <li>ลงทะเบียนปลายทางสำหรับรับแจ้งเหตุการณ์จากระบบ</li>
+          <li>ดูประวัติการส่งแจ้งเหตุการณ์ที่ล้มเหลว และสั่งส่งซ้ำได้</li>
+          <li>เห็นและจัดการได้เฉพาะการเชื่อมต่อของหน่วยงานตนเองเท่านั้น</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="mod">
+      <div class="mt"><span class="code c1">M1.9</span>
+        <div><h3>ตั้งค่าการแจ้งเตือน</h3><div class="en">Notification Settings</div></div></div>
+      <div class="mb">
+        <div class="obj">สำหรับกำหนดการแจ้งเตือนของหน่วยงานตามบทบาท และให้ผู้ใช้งานกำหนดการรับแจ้งเตือนของตนเองได้</div>
+        <div class="sec">บทบาทที่เกี่ยวข้อง</div>
+        <div class="role"><em>ผู้ดูแลของหน่วยงาน</em> กำหนดการแจ้งเตือนระดับหน่วยงาน</div>
+        <div class="role"><em>ผู้ใช้งานทุกบทบาท</em> ปิด / เปิดการแจ้งเตือนของตนเองได้</div>
+        <div class="sec">ความต้องการ</div>
+        <ul>
+          <li>ผู้ดูแลกำหนดว่าบทบาทใดได้รับการแจ้งเตือนประเภทใด</li>
+          <li>ผู้ใช้แต่ละคนปิด / เปิดการแจ้งเตือนของตนเองเป็นรายประเภทได้</li>
+          <li>รองรับการแจ้งเตือนทางอีเมลและการแจ้งเตือนภายในระบบ</li>
+          <li>ใช้ชุดออกแบบและส่วนประกอบหน้าจอเดียวกับพอร์ทัลอื่น</li>
+        </ul>
+      </div>
+    </div>
+
+  </div>
+  <div class="back"><a href="#map">↑ กลับไปแผนผังภาพรวม</a></div>
+</section>
+
+<!-- ════════════ PART 2 ════════════ -->
+<section class="part" id="p2">
+  <h2 class="c2">ส่วนที่ 2 · VC/VP Service (API)</h2>
+  <div class="pd">
+    บริการกลางที่ทุกส่วนของระบบเรียกใช้ผ่านช่องทางเดียว ทั้งหน้าจอหน่วยงาน กระเป๋าของประชาชน และระบบของหน่วยงานภายนอก
+    โดยไม่มีส่วนใดเรียก Engine ได้เอง
+  </div>
+
+  <div class="mods">
+
+    <div class="mod">
+      <div class="mt"><span class="code c2">M2.1</span>
+        <div><h3>บริการออก VC</h3><div class="en">Issuance Service</div></div></div>
+      <div class="mb">
+        <div class="obj">บริการออก VC ให้ประชาชน ตั้งแต่รับคำขอจนผู้ถือรับเข้ากระเป๋าสำเร็จ</div>
+        <div class="sec">ความต้องการ</div>
+        <ul>
+          <li>รับคำขอออก VC ได้ทั้งจากหน้าจอหน่วยงานและจากระบบของหน่วยงานภายนอก</li>
+          <li>รองรับทั้งกรณีเจ้าหน้าที่เป็นผู้ออกเอกสารให้ และกรณีประชาชนยื่นคำขอด้วยตนเอง</li>
+          <li>ควบคุมสถานะของ Credential Offer ตลอดวงจร และหมดอายุอัตโนมัติเมื่อครบกำหนด</li>
+          <li>ใช้มาตรฐาน OpenID4VCI เพื่อให้กระเป๋าของผู้ให้บริการรายอื่นรับ VC จากระบบเราได้</li>
+          <li>บันทึกทุกการออก VC ลง Audit Log เพื่อตรวจสอบย้อนหลังได้</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="mod">
+      <div class="mt"><span class="code c2">M2.2</span>
+        <div><h3>บริการตรวจสอบ VP</h3><div class="en">Verification Service</div></div></div>
+      <div class="mb">
+        <div class="obj">บริการตรวจสอบความถูกต้องของ VP ที่ประชาชนยื่น พร้อมแจ้งเหตุผลประกอบทุกครั้ง</div>
+        <div class="sec">ความต้องการ</div>
+        <ul>
+          <li>ตรวจลายเซ็นของหน่วยงานผู้ออกเอกสาร ว่าถูกต้องและ VC ไม่ถูกแก้ไขระหว่างทาง</li>
+          <li>ตรวจช่วงเวลาที่ใช้ได้ ว่ายังไม่หมดอายุ</li>
+          <li>ตรวจสถานะปัจจุบันใน Status List ว่าไม่ถูกเพิกถอนหรือระงับ</li>
+          <li>ตรวจว่าผู้ยื่นเป็นเจ้าของ VC ตัวจริง ไม่ใช่ผู้อื่นนำไปใช้</li>
+          <li>ตรวจว่าหน่วยงานผู้ออกเอกสารอยู่ใน Trust Registry ที่ผู้ตรวจสอบยอมรับ</li>
+          <li>ใช้มาตรฐาน OpenID4VP พร้อมป้องกันการนำ VP เดิมกลับมายื่นซ้ำ</li>
+          <li>กำหนดแนวปฏิบัติไว้ล่วงหน้าว่าจะให้ผ่านหรือไม่ผ่าน เมื่อดึง Status List จากภายนอกไม่ได้</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="mod">
+      <div class="mt"><span class="code c2">M2.3</span>
+        <div><h3>บริการเพิกถอนและระงับ VC</h3><div class="en">Revocation Service</div></div></div>
+      <div class="mb">
+        <div class="obj">บริการประกาศสถานะการเพิกถอนและการระงับ เพื่อให้ VC ที่อยู่ในกระเป๋าของประชาชนใช้ไม่ได้ โดยไม่ต้องแก้ไขตัวเอกสาร</div>
+        <div class="sec">ความต้องการ</div>
+        <ul>
+          <li>เพิกถอนถาวร ระงับชั่วคราว และปลดระงับ โดยมีผลกับการตรวจสอบทันที</li>
+          <li>บังคับบันทึกเหตุผลและผู้ดำเนินการทุกครั้ง</li>
+          <li>เผยแพร่ Status List ให้ผู้ตรวจสอบภายนอกดึงไปใช้ได้เอง โดยไม่ต้องยืนยันตัวตน</li>
+          <li>ออกแบบ Status List ให้หน่วยงานผู้ออกเอกสารไม่สามารถรู้ได้ว่าใครกำลังตรวจสอบ VC ใบใด</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="mod">
+      <div class="mt"><span class="code c2">M2.4</span>
+        <div><h3>บริการความยินยอมและสิทธิเจ้าของข้อมูล</h3><div class="en">Consent &amp; Data Subject Rights</div></div></div>
+      <div class="mb">
+        <div class="obj">บริการรองรับการให้และถอนความยินยอม รวมถึงการใช้สิทธิของเจ้าของข้อมูลตาม PDPA</div>
+        <div class="sec">ความต้องการ</div>
+        <ul>
+          <li>ขอความยินยอมก่อนเปิดเผยข้อมูลทุกครั้ง และบันทึกไว้เป็นหลักฐาน</li>
+          <li>เจ้าของข้อมูลถอนความยินยอมย้อนหลังได้</li>
+          <li>แจ้งหน่วยงานที่เคยรับข้อมูลให้รับทราบและหยุดใช้ พร้อมติดตามว่าปลายทางตอบรับแล้วหรือยัง</li>
+          <li>รองรับคำขอใช้สิทธิของเจ้าของข้อมูล และลบข้อมูลเมื่อครบระยะเวลาที่กำหนด</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="mod">
+      <div class="mt"><span class="code c2">M2.5</span>
+        <div><h3>บริการ Schema และ Type Metadata</h3><div class="en">Schema Service</div></div></div>
+      <div class="mb">
+        <div class="obj">บริการจัดเก็บและเผยแพร่ schema ของ VC เพื่อให้ทุกหน่วยงานใช้อ้างอิงร่วมกัน</div>
+        <div class="sec">ความต้องการ</div>
+        <ul>
+          <li>รวม schema และ Type Metadata ทั้งหมดเป็นทะเบียนกลางของระบบ</li>
+          <li>จัดการเวอร์ชัน และรู้ได้ว่าเวอร์ชันใดเป็น schema ตัวเดียวกัน</li>
+          <li>schema ที่เผยแพร่แล้วต้องมองเห็นได้ข้ามหน่วยงาน เพื่อให้ผู้ตรวจสอบสร้างคำขอตรวจได้</li>
+          <li>รองรับการรับ schema จากหน่วยงานภายนอกในอนาคต โดยไม่ต้องแก้โครงสร้าง</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="mod">
+      <div class="mt"><span class="code c2">M2.6</span>
+        <div><h3>บริการเชื่อมต่อหน่วยงานภายนอกและแจ้งเตือน</h3><div class="en">Partner Integration &amp; Notification</div></div></div>
+      <div class="mb">
+        <div class="obj">บริการรองรับการเชื่อมต่อจากระบบของหน่วยงานภายนอก และการแจ้งเหตุการณ์กลับไปยังผู้ที่เกี่ยวข้อง</div>
+        <div class="sec">ความต้องการ</div>
+        <ul>
+          <li>หน่วยงานภายนอกลงทะเบียนและขอกุญแจสำหรับเรียกใช้บริการได้เอง พร้อมเพิกถอนได้เมื่อจำเป็น</li>
+          <li>จำกัดปริมาณการเรียกใช้ต่อหน่วยงาน เพื่อไม่ให้กระทบผู้ใช้รายอื่น</li>
+          <li>แจ้งเหตุการณ์กลับไปยังระบบของหน่วยงาน พร้อมส่งซ้ำอัตโนมัติเมื่อปลายทางไม่พร้อมรับ</li>
+          <li>แจ้งเตือนเข้ากระเป๋าของประชาชนเมื่อมีเหตุการณ์สำคัญ เช่น ได้รับ VC ใหม่หรือ VC ถูกเพิกถอน</li>
+          <li>ตามรอยคำขอที่วิ่งข้ามระบบได้ เพื่อระบุสาเหตุได้เร็วเมื่อเกิดปัญหา</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="mod">
+      <div class="mt"><span class="code c2">M2.7</span>
+        <div><h3>Audit Log และการกำกับดูแล</h3><div class="en">Audit &amp; Compliance</div></div></div>
+      <div class="mb">
+        <div class="obj">การจัดเก็บหลักฐานการทำงานย้อนหลังที่ใช้อ้างอิงได้ตามข้อกำหนดของกฎหมาย</div>
+        <div class="sec">ความต้องการ</div>
+        <ul>
+          <li>บันทึกทุกเหตุการณ์สำคัญ พร้อมเวลาและผู้กระทำ</li>
+          <li>บันทึกต้องแก้ย้อนหลังไม่ได้ หรือถ้าถูกแก้ต้องตรวจจับได้ และเก็บในรูปแบบที่เขียนทับไม่ได้ ตามแนวทางการควบคุมบันทึกของ ISO/IEC 27001</li>
+          <li>จำกัดสิทธิ์เข้าถึงเฉพาะผู้ตรวจสอบภายใน ซึ่งดูได้อย่างเดียว และบันทึกไว้ทุกครั้งว่าใครเข้ามาดูบันทึก</li>
+          <li>ค้นหาและนำออกรายงานเพื่อการตรวจสอบตามข้อกำหนดของกฎหมายได้</li>
+          <li>กำหนดระยะเวลาเก็บข้อมูล และลบหรือทำให้ไม่ระบุตัวตนโดยอัตโนมัติเมื่อครบกำหนด</li>
+          <li>เวลาที่บันทึกต้องอ้างอิงแหล่งเวลาเดียวกันทั้งระบบ ไม่เช่นนั้นหลักฐานใช้อ้างอิงไม่ได้</li>
+        </ul>
+      </div>
+    </div>
+
+  </div>
+  <div class="back"><a href="#map">↑ กลับไปแผนผังภาพรวม</a></div>
+</section>
+
+<!-- ════════════ PART 3 ════════════ -->
+<section class="part" id="p3">
+  <h2 class="c3">ส่วนที่ 3 · Trust Registry</h2>
+  <div class="pd">
+    ทะเบียนกลางที่ทำให้ทุกฝ่ายตรวจสอบย้อนกลับได้เองว่าใครเชื่อถือได้ โดยไม่ต้องโทรถามหรือเชื่อมฐานข้อมูลถึงกัน
+    ทุกทะเบียนต้องเผยแพร่เป็นช่องทางสาธารณะบนชื่อโดเมนของหน่วยงานเอง
+  </div>
+
+  <div class="mods">
+
+    <div class="mod">
+      <div class="mt"><span class="code c3">M3.1</span>
+        <div><h3>Issuer Registry</h3><div class="en">ทะเบียนหน่วยงานผู้ออกเอกสาร</div></div></div>
+      <div class="mb">
+        <div class="obj">ทะเบียนกลางที่ระบุว่าหน่วยงานใดได้รับการรับรองให้ออก VC ประเภทใดได้บ้าง</div>
+        <div class="sec">ความต้องการ</div>
+        <ul>
+          <li>ขึ้นทะเบียน ระงับ และถอนหน่วยงานผู้ออกเอกสารออกจากทะเบียนได้</li>
+          <li>ระบุขอบเขตว่าหน่วยงานนั้นออก VC ประเภทใดได้</li>
+          <li>ให้กระเป๋าของประชาชนตรวจได้ว่าผู้ที่กำลังจะออก VC ให้ ได้รับการรับรองแล้วหรือไม่ ก่อนกดยอมรับ</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="mod">
+      <div class="mt"><span class="code c3">M3.2</span>
+        <div><h3>Verifier Registry</h3><div class="en">ทะเบียนหน่วยงานผู้ตรวจสอบ</div></div></div>
+      <div class="mb">
+        <div class="obj">ทะเบียนกลางที่ระบุว่าหน่วยงานใดได้รับอนุญาตให้ขอข้อมูลจากประชาชนได้</div>
+        <div class="sec">ความต้องการ</div>
+        <ul>
+          <li>ขึ้นทะเบียน ระงับ และถอนหน่วยงานผู้ตรวจสอบออกจากทะเบียนได้</li>
+          <li>ให้กระเป๋าของประชาชนแสดงชื่อผู้ขอข้อมูลและสถานะการรับรอง ก่อนผู้ถือกดให้ความยินยอม</li>
+          <li>กรณีผู้ขอไม่อยู่ในทะเบียน ต้องเตือนผู้ถือให้ชัดเจนและให้ยืนยันเพิ่มอีกครั้ง</li>
+          <li>ระบบเตือนได้ แต่การตัดสินใจสุดท้ายเป็นสิทธิ์ของเจ้าของข้อมูล</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="mod">
+      <div class="mt"><span class="code c3">M3.3</span>
+        <div><h3>Schema Registry</h3><div class="en">ทะเบียน schema ของ VC</div></div></div>
+      <div class="mb">
+        <div class="obj">ทะเบียนสาธารณะที่เผยแพร่รายละเอียดของ VC แต่ละประเภท เพื่อให้ทุกฝ่ายอ้างอิงตรงกัน</div>
+        <div class="sec">ความต้องการ</div>
+        <ul>
+          <li>เผยแพร่ schema และ Type Metadata ที่ประกาศใช้แล้วเป็นช่องทางสาธารณะ</li>
+          <li>ผู้ตรวจสอบต่างหน่วยงานนำไปใช้สร้างคำขอตรวจได้</li>
+          <li>ตรวจสอบได้ว่ารายละเอียดที่เผยแพร่ไม่ถูกแก้ไขภายหลัง</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="mod">
+      <div class="mt"><span class="code c3">M3.4</span>
+        <div><h3>Status List</h3><div class="en">ทะเบียนสถานะของ VC</div></div></div>
+      <div class="mb">
+        <div class="obj">ทะเบียนสาธารณะที่ประกาศสถานะการเพิกถอนและการระงับของ VC เพื่อให้ผู้ตรวจสอบดึงไปใช้ได้เอง</div>
+        <div class="sec">ความต้องการ</div>
+        <ul>
+          <li>เผยแพร่เป็นช่องทางสาธารณะที่ผู้ตรวจสอบเข้าถึงได้โดยไม่ต้องยืนยันตัวตนและไม่ต้องเชื่อมฐานข้อมูลกับหน่วยงานผู้ออกเอกสาร</li>
+          <li>ทะเบียนต้องลงนามโดยหน่วยงานผู้ออกเอกสาร เพื่อให้ผู้ตรวจสอบยืนยันได้ว่าไม่ถูกแก้ไขระหว่างทาง</li>
+          <li>ออกแบบให้สืบย้อนไม่ได้ว่าใครกำลังตรวจสอบ VC ใบใด</li>
+          <li>กำหนดให้ชัดว่ายอมให้ใช้สำเนาเดิมได้นานเท่าใด เพราะเท่ากับช่วงเวลาที่การเพิกถอนยังไม่มีผลกับผู้ตรวจสอบ</li>
+        </ul>
+      </div>
+    </div>
+
+  </div>
+  <div class="back"><a href="#map">↑ กลับไปแผนผังภาพรวม</a></div>
+</section>
+
+<!-- ════════════ PART 4 ════════════ -->
+<section class="part" id="p4">
+  <h2 class="c4">ส่วนที่ 4 · Adapter &amp; Integration Layer</h2>
+  <div class="pd">
+    ชั้นกลางที่เราพัฒนาเอง คั่นระหว่างบริการกลางกับ Engine
+    เป็นส่วนที่ทำให้ระบบทั้งหมดไม่ผูกติดกับผู้ให้บริการ Engine รายใดรายหนึ่ง
+  </div>
+
+  <div class="mods">
+
+    <div class="mod">
+      <div class="mt"><span class="code c4">M4.1</span>
+        <div><h3>ช่องทางกลางสำหรับเรียกใช้งาน</h3><div class="en">Single Entry Point</div></div></div>
+      <div class="mb">
+        <div class="obj">ชั้นกลางที่กำหนดให้ทุกส่วนของระบบเรียกใช้งานผ่านช่องทางเดียว โดยไม่มีส่วนใดติดต่อ Engine ได้โดยตรง</div>
+        <div class="sec">ความต้องการ</div>
+        <ul>
+          <li>ครอบคลุมผู้เรียกใช้งานทุกกลุ่ม ทั้งหน้าจอหน่วยงาน กระเป๋าของประชาชน และระบบของหน่วยงานภายนอก</li>
+          <li>กำหนดชุดคำสั่งกลางที่ตั้งชื่อตามงานที่ระบบทำจริง เช่น ออก ตรวจสอบ เพิกถอน ลงนาม ไม่อิงศัพท์เฉพาะของ Engine รายใด</li>
+          <li>แปลงคำสั่งของระบบให้เป็นคำสั่งที่ Engine เข้าใจ และแปลผลลัพธ์กลับมาให้สื่อความหมาย</li>
+          <li>จัดการการลองใหม่และการหมดเวลาเมื่อ Engine ไม่ตอบสนอง</li>
+          <li>ชื่อและโครงสร้างเฉพาะของ Engine ต้องไม่ปรากฏออกไปนอกชั้นนี้</li>
+          <li>มีการตรวจอัตโนมัติที่แจ้งเตือนทันที ถ้ามีการเขียนโปรแกรมลัดไปเรียก Engine โดยตรง</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="mod">
+      <div class="mt"><span class="code c4">M4.2</span>
+        <div><h3>รองรับ Engine หลายราย</h3><div class="en">Multi-engine Support</div></div></div>
+      <div class="mb">
+        <div class="obj">โครงสร้างที่รองรับการใช้งาน Engine ได้มากกว่าหนึ่งราย และเปลี่ยนผู้ให้บริการได้ในอนาคตโดยไม่ต้องปรับระบบส่วนอื่น</div>
+        <div class="sec">ความต้องการ</div>
+        <ul>
+          <li>ให้ Engine แต่ละรายประกาศความสามารถของตนเอง เช่น รูปแบบ VC วิธีลงนาม และวิธีเพิกถอนที่รองรับ</li>
+          <li>ตรวจความสามารถก่อนสั่งงาน และปฏิเสธพร้อมแจ้งเหตุผลที่ชัดเจนเมื่อ Engine รายนั้นไม่รองรับ</li>
+          <li>กำหนดได้ว่าหน่วยงานใดหรือ VC ประเภทใดใช้ Engine รายใด</li>
+          <li>เปิดใช้ Engine หลายรายพร้อมกันในระบบเดียวได้</li>
+          <li>พิสูจน์การสลับด้วย Engine จำลองที่ไม่ต่อกับของจริง ก่อนนำผู้ให้บริการรายจริงมาต่อ</li>
+        </ul>
+      </div>
+    </div>
+
+  </div>
+  <div class="back"><a href="#map">↑ กลับไปแผนผังภาพรวม</a></div>
+</section>
+
+<!-- ════════════ PART 5 ════════════ -->
+<section class="part" id="p5">
+  <h2 class="c5">ส่วนที่ 5 · VC/VP System</h2>
+  <div class="pd">
+    ส่วนที่ทำการลงนามและตรวจลายเซ็นจริง เป็นซอฟต์แวร์เฉพาะทางที่เลือกผู้ให้บริการได้
+    โดยระบบส่วนอื่นไม่ต้องรับรู้ว่าใช้รายใดอยู่
+  </div>
+
+  <div class="mods">
+
+    <div class="mod">
+      <div class="mt"><span class="code c5">M5.1</span>
+        <div><h3>Engine สำหรับออกและตรวจ VC/VP</h3><div class="en">Credential Engine</div></div></div>
+      <div class="mb">
+        <div class="obj">ส่วนที่ทำการลงนามและตรวจสอบลายเซ็นตามมาตรฐาน โดยหน่วยงานควบคุมการตั้งค่าและรุ่นที่ใช้เอง</div>
+        <div class="sec">ความต้องการ</div>
+        <ul>
+          <li>รองรับรูปแบบ VC ตามมาตรฐานที่ตกลงใช้ ได้แก่ SD-JWT VC และ mDoc ตาม ISO/IEC 18013-5</li>
+          <li>รองรับวิธีลงนามตามข้อกำหนด ได้แก่ EdDSA, ECDSA และ ML-DSA ซึ่งรองรับยุคควอนตัม</li>
+          <li>รองรับวิธีเพิกถอนตามมาตรฐาน W3C Bitstring Status List</li>
+          <li>ปรับให้สอดคล้องกับข้อกำหนดของกฎหมายไทยและ ETDA ได้</li>
+          <li>ควบคุมรุ่นที่ใช้เอง และยังรับการปรับปรุงจากต้นทางได้ต่อเนื่องโดยไม่เกิดความต่างสะสมจนดูแลไม่ไหว</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="mod">
+      <div class="mt"><span class="code c5">M5.2</span>
+        <div><h3>ระบบจัดการกุญแจ</h3><div class="en">Key Management Service</div></div></div>
+      <div class="mb">
+        <div class="obj">ส่วนที่ดูแลกุญแจลงนามซึ่งทำให้ VC พิสูจน์ได้ว่าออกโดยหน่วยงานจริง ตลอดอายุการใช้งาน</div>
+        <div class="sec">ความต้องการ</div>
+        <ul>
+          <li>กุญแจส่วนตัวต้องไม่ออกจากระบบจัดการกุญแจตลอดอายุการใช้งาน ระบบสั่งได้เพียงให้ลงนามให้เท่านั้น</li>
+          <li>ที่เก็บกุญแจสำหรับการใช้งานจริงอ้างอิงระดับการรับรองตามมาตรฐาน FIPS 140-2 และเชื่อมต่อผ่านมาตรฐาน PKCS#11 ในกรณีที่ใช้อุปกรณ์ HSM</li>
+          <li>รองรับการถือครองกุญแจหลายรูปแบบ ทั้งกรณีที่ระบบดูแลให้ กรณีที่หน่วยงานถือกุญแจไว้เอง และกรณีที่หน่วยงานเป็นผู้ลงนามให้ตามมาตรฐาน CSC API v2.0 และ ETSI TS 119 432 โดยเลือกได้รายหน่วยงาน</li>
+          <li>เปลี่ยนกุญแจได้โดย VC ที่ออกไปแล้วยังตรวจสอบผ่าน เพราะกุญแจเดิมยังเก็บไว้ใช้ตรวจสอบอย่างเดียว</li>
+          <li>เผยแพร่ DID Document ของหน่วยงานตามมาตรฐาน W3C ให้ผู้ตรวจสอบภายนอกดึงไปใช้ยืนยันลายเซ็นได้</li>
+        </ul>
+      </div>
+    </div>
+
+  </div>
+  <div class="back"><a href="#map">↑ กลับไปแผนผังภาพรวม</a></div>
+</section>
+
+<!-- ════════════ PART 6 ════════════ -->
+<section class="part" id="p6">
+  <h2 class="c6">ส่วนที่ 6 · Digital Wallet</h2>
+  <div class="pd">
+    แอปบนมือถือสำหรับเก็บ VC ของประชาชน โดยผู้ถือเป็นผู้ควบคุมการเปิดเผยข้อมูลทั้งหมด
+    <b class="lbl">บทบาทผู้ใช้งาน</b>
+    <em>ประชาชนผู้ถือ VC</em>
+  </div>
+
+  <div class="mods">
+
+    <div class="mod">
+      <div class="mt"><span class="code c6">M6.1</span>
+        <div><h3>เริ่มใช้งานและความปลอดภัยของแอป</h3><div class="en">Onboarding &amp; App Security</div></div></div>
+      <div class="mb">
+        <div class="obj">สำหรับให้ประชาชนเริ่มใช้งานกระเป๋าได้ด้วยตนเอง พร้อมป้องกันไม่ให้ผู้อื่นเข้าถึง VC ในเครื่อง</div>
+        <div class="sec">ความต้องการ</div>
+        <ul>
+          <li>เริ่มใช้งานกระเป๋าครั้งแรกได้ด้วยตนเอง และเมื่อเปลี่ยนเครื่องหรือทำเครื่องหาย สามารถยกเลิกการผูกเครื่องเดิมและผูกเครื่องใหม่ได้</li>
+          <li>เก็บกุญแจของผู้ถือไว้ในพื้นที่ปลอดภัยของอุปกรณ์ โดยดึงกุญแจออกไปไม่ได้</li>
+          <li>ตั้งรหัสผ่านหรือใช้ลายนิ้วมือและใบหน้า และต้องปลดล็อกทุกครั้งก่อนเข้าถึง VC</li>
+          <li>ล็อกอัตโนมัติเมื่อพักการใช้งาน พร้อมจำกัดจำนวนครั้งที่กรอกรหัสผิดเพื่อกันการเดารหัส</li>
+          <li>ยืนยันตัวตนกับระบบก่อนใช้บริการที่ผูกกับตัวบุคคล</li>
+          <li>ออกแบบหน้าจอให้ผ่านเกณฑ์การเข้าถึง WCAG 2.1 AA เพื่อรองรับผู้พิการและผู้สูงอายุ</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="mod">
+      <div class="mt"><span class="code c6">M6.2</span>
+        <div><h3>รับ VC เข้ากระเป๋า</h3><div class="en">Credential Receipt</div></div></div>
+      <div class="mb">
+        <div class="obj">สำหรับให้ประชาชนรับ VC จากหน่วยงานได้ครบทุกช่องทางด้วยขั้นตอนเดียวกัน</div>
+        <div class="sec">ความต้องการ</div>
+        <ul>
+          <li>รองรับ 3 ช่องทาง คือ สแกน QR ลิงก์ที่ได้รับ และ Credential Offer ที่ได้กลับจากการยื่นคำขอด้วยตนเองในแอป</li>
+          <li>แสดงให้ผู้ถือเห็นก่อนตัดสินใจว่าหน่วยงานใดเป็นผู้ออกเอกสาร จะได้ VC ประเภทใด และมีข้อมูลอะไรบ้าง</li>
+          <li>ตรวจลายเซ็นของผู้ออกเอกสาร และตรวจว่าผู้ออกเอกสารอยู่ใน Trust Registry แล้วแสดงผลให้ผู้ถือเห็น</li>
+          <li>ให้ผู้ถือกดยอมรับหรือปฏิเสธได้</li>
+          <li>เมื่อยอมรับ ต้องพิสูจน์ว่าผู้ถือครองกุญแจจริงก่อนเก็บ VC ลงกระเป๋า</li>
+          <li>ถ้าตรวจไม่ผ่านหรือคำเชิญหมดอายุ ต้องแจ้งเหตุผลที่เข้าใจได้ และไม่เก็บ VC ลงกระเป๋า</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="mod">
+      <div class="mt"><span class="code c6">M6.3</span>
+        <div><h3>จัดการ VC ในกระเป๋า</h3><div class="en">Credential List &amp; Status</div></div></div>
+      <div class="mb">
+        <div class="obj">สำหรับให้ผู้ถือตรวจสอบรายการและสถานะปัจจุบันของ VC ได้ตลอดเวลา</div>
+        <div class="sec">ความต้องการ</div>
+        <ul>
+          <li>แสดงรายการ VC ทั้งหมด และเปิดดูรายละเอียดของแต่ละใบ</li>
+          <li>แสดงสถานะ ใช้งานได้ ถูกระงับชั่วคราว ถูกเพิกถอน และหมดอายุ</li>
+          <li>ตรวจสถานะจาก Status List ให้อัตโนมัติ และแจ้งเตือนเมื่อสถานะเปลี่ยน</li>
+          <li>ผู้ถือแก้ไขเนื้อหาหรือลบ VC เองไม่ได้ เพราะ VC ถูกลงนามไว้ตั้งแต่ตอนออก</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="mod">
+      <div class="mt"><span class="code c6">M6.4</span>
+        <div><h3>แชร์ VP และเลือกเปิดเผยข้อมูล</h3><div class="en">VP Presentation &amp; Selective Disclosure</div></div></div>
+      <div class="mb">
+        <div class="obj">สำหรับให้ผู้ถือเปิดเผยเฉพาะข้อมูลที่จำเป็นตามที่ผู้ตรวจสอบร้องขอ โดยไม่ต้องเปิดเผยทั้งฉบับ</div>
+        <div class="sec">ขั้นตอน</div>
+        <ol>
+          <li>ผู้ถือสแกน QR ที่จุดตรวจ</li>
+          <li>กระเป๋าตรวจลายเซ็นของคำขอตรวจ แล้วแสดงว่าใครเป็นผู้ขอ ได้รับการรับรองหรือไม่ และขอดูข้อมูลอะไรบ้าง</li>
+          <li>ผู้ถือเลือกได้ว่าจะเปิดเผยรายการใด (Selective Disclosure)</li>
+          <li>ยืนยันตัวตนแล้วกระเป๋าสร้าง VP ที่ผูกกับกุญแจของผู้ถือ ส่งให้ผู้ตรวจสอบ</li>
+          <li>เห็นผลว่าส่งสำเร็จ และบันทึกลงประวัติ</li>
+          <li>ถ้าผู้ขอยืนยันตัวตนไม่ได้ ต้องเตือนผู้ถือชัดเจนและให้ยืนยันซ้ำก่อนดำเนินการต่อ</li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="mod">
+      <div class="mt"><span class="code c6">M6.5</span>
+        <div><h3>ประวัติและการถอนความยินยอม</h3><div class="en">History &amp; Consent Withdrawal</div></div></div>
+      <div class="mb">
+        <div class="obj">สำหรับให้ผู้ถือตรวจสอบประวัติการเปิดเผยข้อมูล และใช้สิทธิถอนความยินยอมได้</div>
+        <div class="sec">ความต้องการ</div>
+        <ul>
+          <li>แสดงประวัติของแต่ละใบว่ารับเมื่อไหร่ ยื่นให้หน่วยงานใดบ้าง และถูกเพิกถอนเมื่อไหร่</li>
+          <li>ถอนความยินยอมของข้อมูลที่เคยยื่นไปแล้วได้</li>
+          <li>ติดตามได้ว่าหน่วยงานผู้รับข้อมูลรับทราบและหยุดใช้แล้วหรือยัง</li>
+        </ul>
+      </div>
+    </div>
+
+  </div>
+  <div class="back"><a href="#map">↑ กลับไปแผนผังภาพรวม</a></div>
+</section>
+
+
+</div>
+
+<script>
+/* ยุบ/ขยายหัวข้อแต่ละส่วน และจำสถานะไว้เมื่อเปิดหน้าใหม่ */
+(function(){
+  var KEY = "vcvp.cd.collapsed";
+  var parts = Array.prototype.slice.call(document.querySelectorAll(".map, .part"));
+  var btn = document.getElementById("tglAll");
+
+  function load(){ try{ return JSON.parse(localStorage.getItem(KEY)) || [] }catch(e){ return [] } }
+  function save(){
+    try{ localStorage.setItem(KEY, JSON.stringify(parts.filter(function(p){return p.classList.contains("col")}).map(function(p){return p.id}))) }catch(e){}
+  }
+  function syncBtn(){
+    if(!btn) return;
+    var allCol = parts.every(function(p){ return p.classList.contains("col") });
+    btn.textContent = allCol ? "ขยายทั้งหมด" : "ย่อทั้งหมด";
+  }
+
+  load().forEach(function(id){
+    var p = document.getElementById(id);
+    if(p) p.classList.add("col");
+  });
+
+  parts.forEach(function(p){
+    var h = p.querySelector("h2");
+    if(!h) return;
+    h.setAttribute("title","คลิกเพื่อย่อหรือขยายส่วนนี้");
+    h.addEventListener("click", function(){
+      p.classList.toggle("col");
+      save(); syncBtn();
+    });
+  });
+
+  if(btn){
+    btn.addEventListener("click", function(){
+      var allCol = parts.every(function(p){ return p.classList.contains("col") });
+      parts.forEach(function(p){ p.classList.toggle("col", !allCol) });
+      save(); syncBtn();
+      if(allCol === false) window.scrollTo({top:0, behavior:"smooth"});
+    });
+  }
+  syncBtn();
+})();
+</script>
+</body>
+</html>
